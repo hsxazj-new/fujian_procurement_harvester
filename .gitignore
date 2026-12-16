@@ -1,0 +1,14 @@
+# Rust build output
+/target/
+
+# Runtime data
+/data/
+/logs/
+*.csv
+
+# Release artifacts (built locally; not tracked)
+/release/
+
+# IDE
+.idea/
+.vscode/
