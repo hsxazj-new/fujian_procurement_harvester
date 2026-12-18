@@ -27,7 +27,7 @@ platform ──> Windows 原生接口
 | `constants.rs` | 站点地址、公告类型选项、默认分页参数和显示限制 |
 | `signature.rs` | 使用 RSA、MD5、SHA-1 生成站点请求所需的时间戳与签名头 |
 | `client.rs` | 维护 HTTP 会话、站点参数、验证码重试、分页检索和详情链接 |
-| `captcha.rs` | 加载内置 OCR 模型，预处理验证码并过滤识别结果 |
+| `captcha.rs` | 从程序目录的 `models/ocr/` 加载 OCR 模型，预处理验证码并过滤识别结果 |
 | `keywords.rs` | 解析关键词分隔符，并从输入中提取采购单位指令 |
 | `amount.rs` | 解析中标金额并格式化显示值 |
 | `record.rs` | `NoticeRecord`、`TaskRecord`、接口行转换与去重排序 |
@@ -50,7 +50,7 @@ platform ──> Windows 原生接口
 
 | 文件 | 职责 |
 |---|---|
-| `paths.rs` | 根据当前可执行文件定位 `data/` 与 `logs/` |
+| `paths.rs` | 根据当前可执行文件定位 `data/`、`logs/` 与 `models/ocr/` |
 | `config.rs` | 读取、规范化并原子保存 `settings.json` |
 | `db.rs` | 初始化 schema、管理任务与公告、事务批量插入和查询 |
 | `exporter.rs` | 生成 UTF-8 with BOM、CRLF、10 列中文表头的 CSV |
@@ -176,7 +176,7 @@ CSV 列顺序固定为：
 - 根目录通过 `[patch.crates-io]` 将 `gpui-pre` 与 `gpui-pre-windows` 指向 `vendor/` 内的固定源码。
 - MSVC 构建通过 `build.rs` 将主线程栈设为 16 MiB，以容纳 GPUI 调试构建中的深调用栈。
 - Release profile 启用体积优化、LTO、单代码生成单元和符号剥离。
-- OCR 模型与字典由 `include_bytes!` 嵌入二进制，界面图标由 `gpui_kit::assets::AllAssets` 提供。
+- OCR 模型与字典不嵌入二进制，运行时从可执行文件同级的 `models/ocr/` 读取（首次检索时懒加载）；界面图标由 `gpui_kit::assets::AllAssets` 提供。
 
 ## 8. 生命周期与错误处理
 

@@ -11,6 +11,7 @@ pub mod widgets;
 use gpui_kit::*;
 use gpui_kit::component::TitleBar;
 
+use crate::core::captcha::verify_model_files;
 use crate::platform;
 use crate::storage::config::load_settings;
 use crate::storage::db::Database;
@@ -57,6 +58,11 @@ pub fn run_gui() {
     if let Err(error) = init_logging(&paths, false) {
         // 日志初始化失败不应阻止应用运行；记录到 stderr，继续启动界面。
         eprintln!("{error}");
+    }
+    if let Err(error) = verify_model_files(&paths.models_dir()) {
+        log::error!("{error}");
+        platform::message_box_error("启动失败", &error.user_message());
+        return;
     }
     let (settings, warnings) = load_settings(&paths.config_path(), &paths.export_dir());
     for warning in &warnings {

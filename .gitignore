@@ -8,7 +8,9 @@
 
 # Release artifacts (built locally; not tracked)
 /release/
+/fujian-zfcg-*.zip
 
 # IDE
 .idea/
 .vscode/
+.dsh-plugins/

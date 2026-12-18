@@ -3,16 +3,16 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 
+use crate::core::captcha::verify_model_files;
 use crate::core::client::{FujianZfcg, SearchQuery};
 use crate::core::constants::{
-    DEFAULT_NOTICE_TYPE, DEFAULT_PAGE, DEFAULT_PAGE_SIZE, DEFAULT_RETRY,
-    resolve_notice_type_choice,
+    DEFAULT_NOTICE_TYPE, DEFAULT_PAGE, DEFAULT_PAGE_SIZE, DEFAULT_RETRY, default_end_date,
+    default_start_date, resolve_notice_type_choice,
 };
 use crate::core::record::{NoticeRecord, dedupe_and_sort_records, row_to_record};
 use crate::storage::exporter::export_records_csv;
+use crate::storage::paths::AppPaths;
 
-const DEFAULT_START: &str = "2026-01-01";
-const DEFAULT_END: &str = "2026-12-31";
 const DEFAULT_OUT: &str = "结果.csv";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -40,7 +40,7 @@ fn usage() -> &'static str {
 
 fn help_text() -> String {
     format!(
-        "福建省政府采购网公告查询（档案/服务类）\n\n{}\n\n选项：\n  -h, --help            显示帮助并退出\n  --keywords 关键词...   标题关键词，可多个（与 --unit 至少填一个）\n  --unit 采购单位        采购单位名称，可只填单位、不填关键词\n  --start 日期           发布时间起（默认 {DEFAULT_START}）\n  --end 日期             发布时间止（默认 {DEFAULT_END}）\n  --purchase-nature 品目 1=货物 2=工程 3=服务（默认 3）\n  --notice-type 类型     公告类型中文名或编码（默认 全部公告）\n                         可选：全部公告、采购公告、结果公告、合同公示、采购意向公开\n  --page-size N          每页条数（默认 {DEFAULT_PAGE_SIZE}）\n  --page N               页码（默认 {DEFAULT_PAGE}）\n  --out 路径             输出 CSV 文件路径（默认 {DEFAULT_OUT}）",
+        "福建省政府采购网公告查询（档案/服务类）\n\n{}\n\n选项：\n  -h, --help            显示帮助并退出\n  --keywords 关键词...   标题关键词，可多个（与 --unit 至少填一个）\n  --unit 采购单位        采购单位名称，可只填单位、不填关键词\n  --start 日期           发布时间起（默认当年 1 月 1 日）\n  --end 日期             发布时间止（默认当年 12 月 31 日）\n  --purchase-nature 品目 1=货物 2=工程 3=服务（默认 3）\n  --notice-type 类型     公告类型中文名或编码（默认 全部公告）\n                         可选：全部公告、采购公告、结果公告、合同公示、采购意向公开\n  --page-size N          每页条数（默认 {DEFAULT_PAGE_SIZE}）\n  --page N               页码（默认 {DEFAULT_PAGE}）\n  --out 路径             输出 CSV 文件路径（默认 {DEFAULT_OUT}）",
         usage()
     )
 }
@@ -62,8 +62,8 @@ fn parse_args(args: &[String]) -> Result<Parsed, String> {
     let mut parsed = CliArgs {
         keywords: Vec::new(),
         unit: String::new(),
-        start: DEFAULT_START.to_string(),
-        end: DEFAULT_END.to_string(),
+        start: default_start_date(),
+        end: default_end_date(),
         purchase_nature: "3".to_string(),
         notice_type: DEFAULT_NOTICE_TYPE.to_string(),
         page_size: DEFAULT_PAGE_SIZE,
@@ -156,7 +156,19 @@ where
 }
 
 fn run_search_cli(args: &CliArgs) -> i32 {
-    let mut client = match FujianZfcg::new() {
+    let paths = match AppPaths::from_current_exe() {
+        Ok(paths) => paths,
+        Err(error) => {
+            eprintln!("错误：{error}");
+            return 1;
+        }
+    };
+    let models_dir = paths.models_dir();
+    if let Err(error) = verify_model_files(&models_dir) {
+        eprintln!("错误：{error}");
+        return 1;
+    }
+    let mut client = match FujianZfcg::new(&models_dir) {
         Ok(client) => client,
         Err(error) => {
             eprintln!("错误：{error}");

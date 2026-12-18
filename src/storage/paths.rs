@@ -56,6 +56,11 @@ impl AppPaths {
         self.root.join("logs")
     }
 
+    /// OCR 模型目录（`models/ocr`），随程序分发。
+    pub fn models_dir(&self) -> PathBuf {
+        self.root.join("models").join("ocr")
+    }
+
     pub fn default_export_dir_string(&self) -> String {
         self.export_dir().display().to_string()
     }

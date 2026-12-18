@@ -71,9 +71,15 @@ pub const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb
 pub const REFERER: &str = "https://zfcg.czt.fujian.gov.cn/maincms-web/xmgg";
 pub const REQUEST_TIMEOUT_SECS: u64 = 30;
 pub const DEFAULT_RETRY: u32 = 8;
-pub const GUI_DEFAULT_START_DATE: &str = "2026-01-01";
-pub const GUI_DEFAULT_END_DATE: &str = "2026-12-31";
 pub const DEFAULT_PAGE_SIZE: i64 = 10;
+/// 默认检索开始日期：当前年份的 1 月 1 日。
+pub fn default_start_date() -> String {
+    format!("{}-01-01", chrono::Local::now().format("%Y"))
+}
+/// 默认检索结束日期：当前年份的 12 月 31 日。
+pub fn default_end_date() -> String {
+    format!("{}-12-31", chrono::Local::now().format("%Y"))
+}
 pub const DEFAULT_PAGE: i64 = 1;
 pub const MAX_PAGE_SIZE: i64 = 100;
 pub const MAX_RETRY: u32 = 20;

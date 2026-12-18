@@ -27,6 +27,16 @@ cargo check --all-targets
 cargo build --release --bins
 ```
 
+也可以使用根目录的 `build.bat` 选择构建目标（默认 `all`）：
+
+```powershell
+.\build.bat cli   # 仅构建 CLI（--no-default-features），生成 fujian-zfcg-cli.zip
+.\build.bat gui   # 仅构建 GUI，生成 fujian-zfcg-gui.zip
+.\build.bat all   # 构建 GUI 与 CLI，生成 fujian-zfcg-all.zip
+```
+
+构建脚本会把 `assets/ocr/` 中的模型文件复制到输出目录的 `models/ocr/`（`build.rs` 也会在 Cargo 构建时自动复制），因此 `target/release/` 与 `cargo run` 使用的 `target/debug/` 下均可直接找到模型目录。构建成功后脚本会在仓库根目录生成对应 zip 包，解压后的目录已包含选中的 exe、`DirectML.dll` 与 `models/ocr/`，可直接运行。
+
 生成文件位于：
 
 ```text
@@ -83,7 +93,7 @@ data/
 logs/
 ```
 
-`data/settings.json` 在首次保存设置时生成。
+`data/settings.json` 在首次保存设置时生成。OCR 模型必须位于可执行文件同级的 `models/ocr/`（`det.onnx`、`rec.onnx`、`keys.txt`）；缺失时 GUI 启动会弹出提示并退出，CLI 直接返回错误。
 
 ### 4.2 CLI
 
@@ -124,6 +134,7 @@ GUI 与 CLI 都以当前可执行文件所在目录作为根目录：
 
 ```text
 <可执行文件目录>/
+├── models/ocr/             OCR 模型与字典
 ├── data/
 │   ├── app.db
 │   ├── settings.json
@@ -141,10 +152,15 @@ GUI 与 CLI 都以当前可执行文件所在目录作为根目录：
 ```text
 部署目录/
 ├── fujian-zfcg-gui.exe
-└── fujian-zfcg-cli.exe
+├── fujian-zfcg-cli.exe
+├── DirectML.dll
+└── models/ocr/
+    ├── det.onnx
+    ├── rec.onnx
+    └── keys.txt
 ```
 
-目标机器还需要 MSVC x64 C++ 运行库。若目标机器没有统一安装运行库，应从构建环境取得匹配版本的 DLL 并放在可执行文件旁。部署前可使用：
+`DirectML.dll` 由 ONNX Runtime 构建产物带入（`ort-sys` 的 `copy-dylibs` 会把它放到 `target/release/`），发布前请确认随包分发。目标机器还需要 MSVC x64 C++ 运行库。若目标机器没有统一安装运行库，应从构建环境取得匹配版本的 DLL 并放在可执行文件旁。部署前可使用：
 
 ```powershell
 dumpbin /DEPENDENTS target\release\fujian-zfcg-gui.exe
@@ -153,7 +169,7 @@ dumpbin /DEPENDENTS target\release\fujian-zfcg-cli.exe
 
 核对所有非 Windows 系统 DLL。若编译与打包脚本向 `target/release` 复制了运行时 DLL，也应一并收集。不要把 `.pdb`、`.d` 或 Cargo 中间文件放入部署包。
 
-OCR 模型和字典在编译时嵌入二进制，不需要随包复制 `assets/ocr`。首次运行时可执行文件所在目录必须具有创建 `data/` 和 `logs/` 的写权限。
+OCR 模型和字典不再嵌入二进制，必须将仓库 `assets/ocr/` 中的文件放到部署目录的 `models/ocr/` 下（`det.onnx`、`rec.onnx`、`keys.txt`）；GUI 与 CLI 共用这一份模型。首次运行时可执行文件所在目录必须具有创建 `data/` 和 `logs/` 的写权限。
 
 仓库中的 `release/`、`data/`、`logs/` 与 `target/` 均属于本地生成物，不纳入版本控制。
 
@@ -185,6 +201,10 @@ cargo build --release --bins --offline
 ### Mica 没有出现
 
 内置材质仅在 Windows 11 22H2（Build 22621）及以上、系统透明效果可用且设置中启用窗口特效时生效。其他情况使用不透明主题背景。
+
+### 提示缺少 OCR 模型文件
+
+GUI 启动时弹出“缺少 OCR 模型文件”，或 CLI 输出同样错误，说明可执行文件同级缺少 `models/ocr/`。请把 `assets/ocr/` 下的 `det.onnx`、`rec.onnx`、`keys.txt` 复制到可执行文件旁的 `models/ocr/`；使用 `cargo build` / `cargo run` 时 `build.rs` 会自动复制，若仍缺失请检查构建输出目录。
 
 ### 验证码模型加载时出现类别数提示
 

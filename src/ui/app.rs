@@ -25,8 +25,8 @@ use gpui_kit::component::{
 use gpui_kit::*;
 
 use crate::core::constants::{
-    DEFAULT_NOTICE_TYPE, DEFAULT_PAGE, GUI_DEFAULT_END_DATE, GUI_DEFAULT_START_DATE, MAX_PAGE_SIZE,
-    MAX_RETRY, NOTICE_LIST_LIMIT, TASK_LIST_LIMIT,
+    DEFAULT_NOTICE_TYPE, DEFAULT_PAGE, MAX_PAGE_SIZE, MAX_RETRY, NOTICE_LIST_LIMIT, TASK_LIST_LIMIT,
+    default_end_date, default_start_date,
 };
 use crate::core::keywords::parse_search_conditions;
 use crate::core::record::{NoticeRecord, STATUS_RUNNING, TaskRecord};
@@ -284,12 +284,12 @@ impl AppView {
         let start_date = cx.new(|cx| {
             InputState::new(window, cx)
                 .placeholder("YYYY-MM-DD")
-                .default_value(GUI_DEFAULT_START_DATE)
+                .default_value(default_start_date())
         });
         let end_date = cx.new(|cx| {
             InputState::new(window, cx)
                 .placeholder("YYYY-MM-DD")
-                .default_value(GUI_DEFAULT_END_DATE)
+                .default_value(default_end_date())
         });
         let page_size = settings.page_size.clamp(1, MAX_PAGE_SIZE);
         let settings_retry = cx.new(|cx| {
@@ -653,10 +653,11 @@ impl AppView {
             }
         );
 
+        let models_dir = self.paths.models_dir();
         let spawn_result = std::thread::Builder::new()
             .name(format!("search-{task_id}"))
             .spawn(move || {
-                run_search(request, db, cancel, tx);
+                run_search(request, db, cancel, tx, models_dir);
             });
         match spawn_result {
             Ok(handle) => self.search_handle = Some(handle),

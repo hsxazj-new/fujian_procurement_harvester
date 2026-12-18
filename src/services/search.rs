@@ -1,5 +1,6 @@
 //! 检索任务协调：后台线程执行逐关键词检索、验证码、入库、进度与取消。
 
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
@@ -66,8 +67,9 @@ pub fn run_search(
     db: Database,
     cancel: Arc<AtomicBool>,
     events: UnboundedSender<SearchEvent>,
+    models_dir: PathBuf,
 ) {
-    match FujianZfcg::new() {
+    match FujianZfcg::new(models_dir) {
         Ok(client) => run_search_with_client(client, request, db, cancel, events),
         Err(error) => fail_task(&request, &db, &events, error.user_message()),
     }

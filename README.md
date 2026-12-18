@@ -9,7 +9,7 @@
 - 按标题关键词检索，也支持在同一输入框内使用 `采购单位：名称` 或 `单位：名称` 指定采购单位。
 - 支持起止日期、采购品目和公告类型筛选。
 - 多个关键词依次检索，结果按公告时间与标题去重后写入任务记录。
-- 自动生成站点接口签名，并使用内置 PP-OCRv4 模型离线识别验证码。
+- 自动生成站点接口签名，并使用随程序分发的 PP-OCRv4 模型离线识别验证码。
 - 检索任务、公告结果和检索条件保存在本地 SQLite 数据库。
 - 历史页可查看任务与公告明细、回填条件重新检索、删除任务及导出 CSV。
 - 检索结果支持分页、排序、单元格或整行选择、复制与列显示控制。
@@ -24,7 +24,7 @@
 | 图形界面 | GPUI Kit 0.12，启用 `gpui-pre`、`component`、`assets` |
 | 网络 | `reqwest`，Windows 下使用系统 TLS |
 | 本地存储 | `rusqlite`，启用 bundled SQLite |
-| OCR | `paddleocr_rs_onnx`，模型文件编译时嵌入二进制 |
+| OCR | `paddleocr_rs_onnx`，模型文件随程序放在 `models/ocr/` 目录 |
 | Windows 集成 | `windows-sys`、`raw-window-handle` |
 | 并发 | 独立检索线程、原子取消标记与异步事件通道 |
 
@@ -41,6 +41,14 @@
 ```powershell
 cargo fetch
 cargo run --bin fujian-zfcg-gui
+```
+
+也可以用根目录的 `build.bat` 构建发布版（默认 `all`）：
+
+```powershell
+.\build.bat cli   # 仅构建 CLI，生成根目录 fujian-zfcg-cli.zip
+.\build.bat gui   # 仅构建 GUI，生成根目录 fujian-zfcg-gui.zip
+.\build.bat all   # 构建 GUI 与 CLI，生成根目录 fujian-zfcg-all.zip
 ```
 
 运行命令行版本：
@@ -105,6 +113,7 @@ GUI 与 CLI 都使用可执行文件所在目录作为应用根目录：
 
 ```text
 <可执行文件目录>/
+├── models/ocr/              OCR 模型与字典（det.onnx、rec.onnx、keys.txt）
 ├── data/
 │   ├── app.db               SQLite 数据库
 │   ├── settings.json        应用设置
@@ -118,7 +127,7 @@ SQLite 启用 WAL 与外键约束；日志按天和 10 MiB 切分，并清理 7 
 ## 网络与离线资源
 
 - 运行时只访问 `https://zfcg.czt.fujian.gov.cn` 及其静态资源。
-- OCR 模型与字典随程序二进制发布，首次使用时在本机加载，运行时不下载模型。
+- OCR 模型与字典随程序目录（`models/ocr/`）发布，首次使用时在本机加载，运行时不下载模型。
 - 应用不包含自动更新、遥测或远程配置。
 - 公告、任务、设置和日志均保存在本机应用目录。
 

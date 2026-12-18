@@ -1,5 +1,6 @@
 //! 福建省政府采购网公告查询客户端（自动处理签名 + 验证码 + 分页重试）。
 
+use std::path::Path;
 use std::thread;
 use std::time::Duration;
 
@@ -71,8 +72,11 @@ pub struct FujianZfcg {
 }
 
 impl FujianZfcg {
-    pub fn new() -> Result<Self, AppError> {
-        Self::with_base_url_and_solver(BASE_URL, Box::new(PaddleCaptchaSolver::new()))
+    pub fn new(models_dir: impl AsRef<Path>) -> Result<Self, AppError> {
+        Self::with_base_url_and_solver(
+            BASE_URL,
+            Box::new(PaddleCaptchaSolver::new(models_dir.as_ref())),
+        )
     }
 
     pub fn with_base_url_and_solver(
